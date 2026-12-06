@@ -517,4 +517,12 @@
     <string name="angelica_found_sfpew_notice">Angelica mod found, Simple FPE Wrapper not needed</string>
     <string name="use_angle_checkbox">Use ANGLE (might help FPS)</string>
 
+    <string name="ov_choose_controls">Choose your controls</string>
+    <string name="ov_option_simple">Option 1: OV controls</string>
+    <string name="ov_option_classic">Option 2: Classic controls</string>
+    <string name="ov_edit_controls">Edit controls</string>
+    <string name="ov_switch_to_classic">Switch to Option 2</string>
+    <string name="ov_switch_to_simple">Switch to Option 1</string>
+    <string name="ov_save_and_close">Save and close</string>
+    <string name="ov_discard">Close without saving</string>
 </resources>

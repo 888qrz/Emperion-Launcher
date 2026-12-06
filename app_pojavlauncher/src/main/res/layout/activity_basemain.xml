@@ -75,6 +75,20 @@
 				android:padding="8dp"
 				android:elevation="10dp"
 				android:layout_gravity="center_horizontal"/>
+			<TextView
+				android:id="@+id/ov_controls_button"
+				android:layout_width="40dp"
+				android:layout_height="40dp"
+				android:layout_gravity="top|center_horizontal"
+				android:translationX="48dp"
+				android:elevation="10dp"
+				android:gravity="center"
+				android:background="#990D1B30"
+				android:text="\u2699"
+				android:textColor="#FF7CC4FF"
+				android:textSize="22sp"
+				android:contentDescription="@string/ov_edit_controls" />
+
 			<net.kdt.pojavlaunch.customcontrols.mouse.HotbarView
 				android:id="@+id/hotbar_view"
 				android:layout_width="0px"

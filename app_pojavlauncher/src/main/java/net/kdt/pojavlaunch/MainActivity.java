@@ -60,6 +60,7 @@ import net.kdt.pojavlaunch.customcontrols.ControlJoystickData;
 import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.CustomControls;
 import net.kdt.pojavlaunch.customcontrols.EditorExitable;
+import net.kdt.pojavlaunch.customcontrols.OvControls;
 import net.kdt.pojavlaunch.customcontrols.keyboard.LwjglCharSender;
 import net.kdt.pojavlaunch.customcontrols.keyboard.TouchCharInput;
 import net.kdt.pojavlaunch.customcontrols.mouse.GyroControl;
@@ -82,6 +83,7 @@ import org.libsdl.app.SDLSurface;
 import org.lwjgl.glfw.CallbackBridge;
 
 import java.io.File;
+import java.util.ArrayList;
 import java.io.IOException;
 import java.util.List;
 import java.util.Objects;
@@ -221,6 +223,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         mControlLayout.setMenuListener(this);
 
         mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
+        findViewById(R.id.ov_controls_button).setOnClickListener(v -> showOvControlsMenu());
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
         try {
@@ -299,10 +302,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
     private void loadControls() {
         try {
             // Load keys
-            mControlLayout.loadLayout(
-                    minecraftProfile.controlFile == null
-                            ? LauncherPreferences.PREF_DEFAULTCTRL_PATH
-                            : Tools.CTRLMAP_PATH + "/" + minecraftProfile.controlFile);
+            mControlLayout.loadLayout(getOvLayoutPath());
         } catch(IOException e) {
             try {
                 Log.w("MainActivity", "Unable to load the control file, loading the default now", e);
@@ -324,6 +324,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         mControlLayout.post(()->{
             Tools.getDisplayMetrics(this);
             loadControls();
+            if(!OvControls.hasChosen()) showOvOptionChooser();
         });
     }
 
@@ -422,7 +423,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             if(!Tools.checkStorageRoot(this)) return;
             LauncherPreferences.loadPreferences(getApplicationContext());
             try {
-                mControlLayout.loadLayout(LauncherPreferences.PREF_DEFAULTCTRL_PATH);
+                mControlLayout.loadLayout(getOvLayoutPath());
             } catch (IOException e) {
                 e.printStackTrace();
             }
@@ -509,6 +510,104 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         dialog.setTitle(R.string.control_customkey);
         dialog.setItems(EfficientAndroidLWJGLKeycode.generateKeyName(), (dInterface, position) -> EfficientAndroidLWJGLKeycode.execKeyIndex(position));
         dialog.show();
+    }
+
+    private String getOvLayoutPath() throws IOException {
+        String classicSource = minecraftProfile.controlFile == null
+                ? LauncherPreferences.PREF_DEFAULTCTRL_PATH
+                : Tools.CTRLMAP_PATH + "/" + minecraftProfile.controlFile;
+        return OvControls.getLayoutPath(this, classicSource);
+    }
+
+    private void showOvOptionChooser() {
+        CharSequence[] options = {getString(R.string.ov_option_simple), getString(R.string.ov_option_classic)};
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ov_choose_controls)
+                .setItems(options, (dialog, which) -> switchOvOption(which == 0 ? OvControls.OPTION_SIMPLE : OvControls.OPTION_CLASSIC))
+                .setCancelable(false)
+                .show();
+    }
+
+    private void switchOvOption(int option) {
+        OvControls.setOption(option);
+        reloadOvLayout();
+    }
+
+    private void reloadOvLayout() {
+        try {
+            mControlLayout.loadLayout(getOvLayoutPath());
+            mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
+            mControlLayout.setControlVisible(true);
+        } catch (IOException e) {
+            Tools.showError(this, e);
+        }
+    }
+
+    private void showOvControlsMenu() {
+        if(isInEditor) showOvEditorMenu();
+        else showOvPlayMenu();
+    }
+
+    private void showOvPlayMenu() {
+        boolean simple = OvControls.getOption() == OvControls.OPTION_SIMPLE;
+        CharSequence[] items = {
+                getString(R.string.ov_edit_controls),
+                getString(R.string.customctrl_addbutton),
+                getString(simple ? R.string.ov_switch_to_classic : R.string.ov_switch_to_simple)
+        };
+        new AlertDialog.Builder(this)
+                .setTitle(simple ? R.string.ov_option_simple : R.string.ov_option_classic)
+                .setItems(items, (dialog, which) -> {
+                    switch(which) {
+                        case 0:
+                            openCustomControls();
+                            if(!simple) showOvEditorMenu();
+                            break;
+                        case 1:
+                            openCustomControls();
+                            mControlLayout.addControlButton(new ControlData("New"));
+                            break;
+                        case 2:
+                            switchOvOption(simple ? OvControls.OPTION_CLASSIC : OvControls.OPTION_SIMPLE);
+                            break;
+                    }
+                })
+                .show();
+    }
+
+    private void showOvEditorMenu() {
+        boolean simple = OvControls.getOption() == OvControls.OPTION_SIMPLE;
+        List<CharSequence> items = new ArrayList<>();
+        List<Runnable> actions = new ArrayList<>();
+        items.add(getString(R.string.ov_save_and_close));
+        actions.add(this::saveOvLayout);
+        items.add(getString(R.string.customctrl_addbutton));
+        actions.add(() -> mControlLayout.addControlButton(new ControlData("New")));
+        if(!simple) {
+            items.add(getString(R.string.customctrl_addbutton_joystick));
+            actions.add(() -> mControlLayout.addJoystickButton(new ControlJoystickData()));
+            items.add(getString(R.string.customctrl_addbutton_drawer));
+            actions.add(() -> mControlLayout.addDrawer(new ControlDrawerData()));
+            items.add(getString(R.string.global_load));
+            actions.add(mControlLayout::openLoadDialog);
+            items.add(getString(R.string.global_save));
+            actions.add(() -> mControlLayout.openSaveDialog(this));
+        }
+        items.add(getString(R.string.ov_discard));
+        actions.add(this::exitEditor);
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.ov_edit_controls)
+                .setItems(items.toArray(new CharSequence[0]), (dialog, which) -> actions.get(which).run())
+                .show();
+    }
+
+    private void saveOvLayout() {
+        try {
+            mControlLayout.saveLayout(getOvLayoutPath());
+            exitEditor();
+        } catch (Exception e) {
+            Tools.showError(this, e);
+        }
     }
 
     boolean isInEditor;
@@ -660,10 +759,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
             mControlLayout.loadLayout((CustomControls)null);
             mControlLayout.setModifiable(false);
             System.gc();
-            mControlLayout.loadLayout(
-                    minecraftProfile.controlFile == null
-                            ? LauncherPreferences.PREF_DEFAULTCTRL_PATH
-                            : Tools.CTRLMAP_PATH + "/" + minecraftProfile.controlFile);
+            mControlLayout.loadLayout(getOvLayoutPath());
             mDrawerPullButton.setVisibility(mControlLayout.hasMenuButton() ? View.GONE : View.VISIBLE);
         } catch (IOException e) {
             Tools.showError(this,e);
