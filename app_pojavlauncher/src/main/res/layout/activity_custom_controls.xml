@@ -5,6 +5,7 @@
 	android:layout_height="match_parent"
 	android:layout_width="match_parent"
 	android:layout_alignParentRight="true"
+	android:background="@color/background_app"
 	android:id="@+id/customctrl_drawerlayout">
 
 
@@ -28,6 +29,7 @@
 			android:layout_height="wrap_content"
 			android:layout_alignParentRight="true"
 			android:text="@string/hint_control_mapping"
+			android:textColor="@color/secondary_text"
 			app:layout_constraintEnd_toEndOf="parent"
 			app:layout_constraintTop_toTopOf="parent" />
 
@@ -45,7 +47,10 @@
 		android:layout_width="200dp"
 		android:layout_height="match_parent"
 		android:layout_gravity="right"
-		android:background="?attr/colorBackgroundFloating"
+		android:background="@color/ov_card"
+		android:divider="#1E3254"
+		android:dividerHeight="1dp"
+		android:paddingVertical="8dp"
 		android:fitsSystemWindows="false" />
 
 </androidx.drawerlayout.widget.DrawerLayout>
