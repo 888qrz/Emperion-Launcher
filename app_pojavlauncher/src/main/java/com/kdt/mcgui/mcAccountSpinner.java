@@ -343,6 +343,14 @@ public class mcAccountSpinner extends AppCompatSpinner implements AdapterView.On
             View layout = getSelectedView();
             if(layout != null){
                 ExtendedTextView view = layout.findViewById(R.id.account_item);
+                String statusName = String.valueOf(view.getText()).split("\n")[0];
+                boolean online = !mSelectecAccount.isLocal() && !mSelectecAccount.isDemo();
+                android.text.SpannableStringBuilder sb = new android.text.SpannableStringBuilder(statusName);
+                int start = sb.length();
+                sb.append("\n").append(online ? "\u25CF Online \u00B7 Microsoft" : "\u25CF Offline");
+                sb.setSpan(new android.text.style.RelativeSizeSpan(0.7f), start, sb.length(), 0);
+                sb.setSpan(new android.text.style.ForegroundColorSpan(online ? 0xFF3AA0FF : 0xFF7B8AA5), start, sb.length(), 0);
+                view.setText(sb);
                 Bitmap bitmap = mSelectecAccount.getSkinFace();
                 if(bitmap != null) {
                     mHeadDrawable = new BitmapDrawable(getResources(), bitmap);
