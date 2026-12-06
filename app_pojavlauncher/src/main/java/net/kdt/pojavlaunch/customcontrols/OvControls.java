@@ -35,7 +35,7 @@ public class OvControls {
      */
     public static String getLayoutPath(Context context, String classicSource) throws IOException {
         int option = getOption();
-        String fileName = "ov_option" + option + "_v2.json";
+        String fileName = "ov_option" + option + "_v3.json";
         File file = new File(Tools.CTRLMAP_PATH, fileName);
         if (!file.exists()) {
             if (option == OPTION_SIMPLE) {

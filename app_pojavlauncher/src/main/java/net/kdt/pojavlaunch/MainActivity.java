@@ -226,6 +226,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
 
         mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
         View ovButton = findViewById(R.id.ov_controls_button);
+        mOvButton = ovButton;
         ovButton.setOnClickListener(v -> showOvControlsMenu());
         makeOvButtonMovable(ovButton);
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
@@ -595,6 +596,52 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         v.setTranslationY(Math.max(-v.getTop(), Math.min(maxY, v.getTranslationY())));
     }
 
+    private View mOvButton;
+
+    /** Opens the controls menu on the same side of the screen as the gear button. */
+    private void showOvSidePanel(CharSequence title, CharSequence[] items, android.content.DialogInterface.OnClickListener listener) {
+        android.util.DisplayMetrics dm = getResources().getDisplayMetrics();
+        boolean onRight = true;
+        if(mOvButton != null) {
+            int[] loc = new int[2];
+            mOvButton.getLocationOnScreen(loc);
+            onRight = loc[0] + mOvButton.getWidth() / 2f > dm.widthPixels / 2f;
+        }
+        final android.app.Dialog dialog = new android.app.Dialog(this);
+        dialog.requestWindowFeature(android.view.Window.FEATURE_NO_TITLE);
+        android.widget.LinearLayout root = new android.widget.LinearLayout(this);
+        root.setOrientation(android.widget.LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xF20E1A30);
+        int pad = (int) (16 * dm.density);
+        android.widget.TextView head = new android.widget.TextView(this);
+        head.setText(title);
+        head.setTextSize(18);
+        head.setTextColor(0xFF7CC4FF);
+        head.setPadding(pad, pad, pad, pad / 2);
+        ListView list = new ListView(this);
+        list.setAdapter(new ArrayAdapter<CharSequence>(this, android.R.layout.simple_list_item_1, items));
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            dialog.dismiss();
+            listener.onClick(dialog, position);
+        });
+        root.addView(head);
+        root.addView(list, new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        dialog.setContentView(root);
+        android.view.Window window = dialog.getWindow();
+        if(window != null) {
+            window.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+            android.view.WindowManager.LayoutParams lp = window.getAttributes();
+            lp.gravity = (onRight ? android.view.Gravity.END : android.view.Gravity.START) | android.view.Gravity.TOP;
+            lp.width = (int) (280 * dm.density);
+            lp.height = android.view.WindowManager.LayoutParams.MATCH_PARENT;
+            lp.dimAmount = 0.25f;
+            window.setAttributes(lp);
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        }
+        dialog.show();
+    }
+
     private void showOvControlsMenu() {
         if(isInEditor) showOvEditorMenu();
         else showOvPlayMenu();
@@ -607,9 +654,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                 getString(R.string.customctrl_addbutton),
                 getString(simple ? R.string.ov_switch_to_classic : R.string.ov_switch_to_simple)
         };
-        new AlertDialog.Builder(this)
-                .setTitle(simple ? R.string.ov_option_simple : R.string.ov_option_classic)
-                .setItems(items, (dialog, which) -> {
+        showOvSidePanel(getString(simple ? R.string.ov_option_simple : R.string.ov_option_classic), items, (dialog, which) -> {
                     switch(which) {
                         case 0:
                             openCustomControls();
@@ -623,8 +668,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
                             switchOvOption(simple ? OvControls.OPTION_CLASSIC : OvControls.OPTION_SIMPLE);
                             break;
                     }
-                })
-                .show();
+                });
     }
 
     private void showOvEditorMenu() {
@@ -647,10 +691,7 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         }
         items.add(getString(R.string.ov_discard));
         actions.add(this::exitEditor);
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.ov_edit_controls)
-                .setItems(items.toArray(new CharSequence[0]), (dialog, which) -> actions.get(which).run())
-                .show();
+        showOvSidePanel(getString(R.string.ov_edit_controls), items.toArray(new CharSequence[0]), (dialog, which) -> actions.get(which).run());
     }
 
     private void saveOvLayout() {
