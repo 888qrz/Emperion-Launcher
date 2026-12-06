@@ -14,6 +14,8 @@ import static org.lwjgl.glfw.CallbackBridge.windowWidth;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.view.ViewConfiguration;
+import android.annotation.SuppressLint;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ComponentName;
@@ -223,7 +225,9 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         mControlLayout.setMenuListener(this);
 
         mDrawerPullButton.setOnClickListener(v -> onClickedMenu());
-        findViewById(R.id.ov_controls_button).setOnClickListener(v -> showOvControlsMenu());
+        View ovButton = findViewById(R.id.ov_controls_button);
+        ovButton.setOnClickListener(v -> showOvControlsMenu());
+        makeOvButtonMovable(ovButton);
         drawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
         try {
@@ -541,6 +545,54 @@ public class MainActivity extends BaseActivity implements ControlButtonMenuListe
         } catch (IOException e) {
             Tools.showError(this, e);
         }
+    }
+
+    /** Lets the player drag the gear button anywhere; the spot is remembered. */
+    @SuppressLint("ClickableViewAccessibility")
+    private void makeOvButtonMovable(View button) {
+        final int slop = ViewConfiguration.get(this).getScaledTouchSlop();
+        final float[] start = new float[4];
+        final boolean[] dragging = {false};
+        button.post(() -> {
+            button.setTranslationX(LauncherPreferences.DEFAULT_PREF.getFloat("ovGearX", button.getTranslationX()));
+            button.setTranslationY(LauncherPreferences.DEFAULT_PREF.getFloat("ovGearY", 0f));
+            clampOvButton(button);
+        });
+        button.setOnTouchListener((v, e) -> {
+            switch(e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    start[0] = e.getRawX(); start[1] = e.getRawY();
+                    start[2] = v.getTranslationX(); start[3] = v.getTranslationY();
+                    dragging[0] = false;
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float dx = e.getRawX() - start[0], dy = e.getRawY() - start[1];
+                    if(!dragging[0] && Math.hypot(dx, dy) < slop) return true;
+                    dragging[0] = true;
+                    v.setTranslationX(start[2] + dx);
+                    v.setTranslationY(start[3] + dy);
+                    clampOvButton(v);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                    if(dragging[0]) {
+                        LauncherPreferences.DEFAULT_PREF.edit()
+                                .putFloat("ovGearX", v.getTranslationX())
+                                .putFloat("ovGearY", v.getTranslationY()).apply();
+                    } else v.performClick();
+                    return true;
+                default:
+                    return false;
+            }
+        });
+    }
+
+    private void clampOvButton(View v) {
+        View parent = (View) v.getParent();
+        if(parent == null || parent.getWidth() == 0) return;
+        float maxX = parent.getWidth() - v.getWidth() - v.getLeft();
+        float maxY = parent.getHeight() - v.getHeight() - v.getTop();
+        v.setTranslationX(Math.max(-v.getLeft(), Math.min(maxX, v.getTranslationX())));
+        v.setTranslationY(Math.max(-v.getTop(), Math.min(maxY, v.getTranslationY())));
     }
 
     private void showOvControlsMenu() {
