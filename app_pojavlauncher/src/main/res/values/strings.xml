@@ -532,4 +532,9 @@
     <string name="ov_tile_resourcepacks">Resource packs</string>
     <string name="ov_tile_shaders">Shaders</string>
     <string name="ov_install_title">Install %1$s</string>
+    <string name="ov_optimize_title">Optimize launcher</string>
+    <string name="ov_optimize_summary">Apply recommended settings for your device</string>
+    <string name="ov_optimize_confirm">This will change a few settings to suit your device (%1$d MB RAM):\n\n• RAM for the game: %2$d MB\n• Render resolution: %3$d%%\n• Sustained performance: on\n• Big core affinity: on\n\nYou can change any of them later in Settings.</string>
+    <string name="ov_optimize_apply">Optimize</string>
+    <string name="ov_optimize_done">Settings optimized for your device</string>
 </resources>
