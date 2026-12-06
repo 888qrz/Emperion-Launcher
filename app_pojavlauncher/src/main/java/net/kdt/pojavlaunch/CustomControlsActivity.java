@@ -17,7 +17,11 @@ import net.kdt.pojavlaunch.customcontrols.ControlLayout;
 import net.kdt.pojavlaunch.customcontrols.EditorExitable;
 import net.kdt.pojavlaunch.prefs.LauncherPreferences;
 
+import net.kdt.pojavlaunch.customcontrols.OvControls;
+
 import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
 
 
 public class CustomControlsActivity extends BaseActivity implements EditorExitable {
@@ -39,7 +43,7 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 		mPullDrawerButton.setOnClickListener(v -> mDrawerLayout.openDrawer(mDrawerNavigationView));
 		mDrawerLayout.setDrawerLockMode(DrawerLayout.LOCK_MODE_LOCKED_CLOSED);
 
-		mDrawerNavigationView.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1,getResources().getStringArray(R.array.menu_customcontrol_customactivity)));
+		mDrawerNavigationView.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_1, menuItems()));
 		mDrawerNavigationView.setOnItemClickListener((parent, view, position, id) -> {
 			switch(position) {
 				case 0: mControlLayout.addControlButton(new ControlData("New")); break;
@@ -66,14 +70,26 @@ public class CustomControlsActivity extends BaseActivity implements EditorExitab
 					}
 					break;
 			}
+			if(position == menuItems().size() - 1) {
+				OvControls.setOption(OvControls.getOption() == OvControls.OPTION_SIMPLE ? OvControls.OPTION_CLASSIC : OvControls.OPTION_SIMPLE);
+				mDrawerLayout.closeDrawers();
+				recreate();
+				return;
+			}
 			mDrawerLayout.closeDrawers();
 		});
 		mControlLayout.setModifiable(true);
 		try {
-			mControlLayout.loadLayout(LauncherPreferences.PREF_DEFAULTCTRL_PATH);
+			mControlLayout.loadLayout(OvControls.getLayoutPath(this, LauncherPreferences.PREF_DEFAULTCTRL_PATH));
 		}catch (IOException e) {
 			Tools.showError(this, e);
 		}
+	}
+
+	private ArrayList<String> menuItems() {
+		ArrayList<String> items = new ArrayList<>(Arrays.asList(getResources().getStringArray(R.array.menu_customcontrol_customactivity)));
+		items.add(getString(OvControls.getOption() == OvControls.OPTION_SIMPLE ? R.string.ov_switch_to_classic : R.string.ov_switch_to_simple));
+		return items;
 	}
 
 	@Override

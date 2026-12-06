@@ -55,6 +55,12 @@ public class CurseforgeApi implements ModpackApi{
     @Override
     public SearchResult searchMod(SearchFilters searchFilters, SearchResult previousPageResult) {
         CurseforgeSearchResult curseforgeSearchResult = (CurseforgeSearchResult) previousPageResult;
+        if(searchFilters.projectType != null && !searchFilters.projectType.equals("modpack")) {
+            // Resource packs, shaders and single mods are installed from Modrinth
+            CurseforgeSearchResult empty = new CurseforgeSearchResult();
+            empty.results = new ModItem[0];
+            return empty;
+        }
 
         HashMap<String, Object> params = new HashMap<>();
         params.put("gameId", CURSEFORGE_MINECRAFT_GAME_ID);

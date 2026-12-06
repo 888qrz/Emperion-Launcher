@@ -53,7 +53,7 @@ public class ModrinthApi implements ModpackApi{
         HashMap<String, Object> params = new HashMap<>();
         StringBuilder facetString = new StringBuilder();
         facetString.append("[");
-        facetString.append(String.format("[\"project_type:%s\"]", searchFilters.isModpack ? "modpack" : "mod"));
+        facetString.append(String.format("[\"project_type:%s\"]", searchFilters.projectType != null ? searchFilters.projectType : (searchFilters.isModpack ? "modpack" : "mod")));
         if(searchFilters.mcVersion != null && !searchFilters.mcVersion.isEmpty())
             facetString.append(String.format(",[\"versions:%s\"]", searchFilters.mcVersion));
         facetString.append("]");
@@ -78,8 +78,9 @@ public class ModrinthApi implements ModpackApi{
                     hit.get("project_id").getAsString(),
                     hit.get("title").getAsString(),
                     hit.get("description").getAsString(),
-                    hit.get("icon_url").getAsString()
+                    GsonJsonUtils.getStringSafe(hit, "icon_url")
             );
+            items[i].projectType = hit.get("project_type").getAsString();
         }
         if(modrinthSearchResult == null) modrinthSearchResult = new ModrinthSearchResult();
         modrinthSearchResult.previousOffset += responseHits.size();
@@ -155,8 +156,32 @@ public class ModrinthApi implements ModpackApi{
 
     @Override
     public ModLoader installMod(ModDetail modDetail, int selectedVersion) throws IOException{
-        //TODO considering only modpacks for now
+        if(!modDetail.isModpack) {
+            installSingleFile(modDetail, selectedVersion);
+            return null;
+        }
         return ModpackInstaller.installModpack(modDetail, selectedVersion, this::installMrpack);
+    }
+
+    /** Downloads a single mod / resource pack / shader into the selected instance. */
+    private void installSingleFile(ModDetail modDetail, int selectedVersion) throws IOException {
+        String type = modDetail.projectType == null ? "mod" : modDetail.projectType;
+        String folder;
+        switch (type) {
+            case "resourcepack": folder = "resourcepacks"; break;
+            case "shader": folder = "shaderpacks"; break;
+            default: folder = "mods";
+        }
+        File dir = new File(Tools.getGameDirPath(net.kdt.pojavlaunch.value.launcherprofiles.LauncherProfiles.getCurrentProfile()), folder);
+        if(!dir.exists() && !dir.mkdirs()) throw new IOException("Cannot create " + dir);
+        String url = modDetail.versionUrls[selectedVersion];
+        String name = Uri.decode(url.substring(url.lastIndexOf('/') + 1));
+        ProgressLayout.setProgress(ProgressLayout.INSTALL_MODPACK, 0, R.string.modpack_download_downloading_mods);
+        try {
+            net.kdt.pojavlaunch.utils.DownloadUtils.downloadFile(url, new File(dir, name));
+        } finally {
+            ProgressLayout.clearProgress(ProgressLayout.INSTALL_MODPACK);
+        }
     }
 
     @Override

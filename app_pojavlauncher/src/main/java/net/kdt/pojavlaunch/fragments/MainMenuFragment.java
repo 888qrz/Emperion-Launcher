@@ -13,6 +13,9 @@ import android.content.Intent;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.Button;
+import android.widget.TextView;
+import androidx.appcompat.widget.SwitchCompat;
+import net.kdt.pojavlaunch.customcontrols.OvControls;
 import android.widget.ImageButton;
 import android.widget.Toast;
 
@@ -59,6 +62,23 @@ public class MainMenuFragment extends Fragment {
         Button mPlayButton = view.findViewById(R.id.play_button);
         mVersionSpinner = view.findViewById(R.id.mc_version_spinner);
 
+        Intent controlsIntent = new Intent(requireContext(), CustomControlsActivity.class);
+        mControlsLabel = view.findViewById(R.id.ov_controls_label);
+        view.findViewById(R.id.ov_controls_edit).setOnClickListener(v -> startActivity(controlsIntent));
+        view.findViewById(R.id.rail_controls).setOnClickListener(v -> startActivity(controlsIntent));
+        view.findViewById(R.id.rail_home).setOnClickListener(v -> {});
+        view.findViewById(R.id.rail_instances).setOnClickListener(v -> mVersionSpinner.performClick());
+        view.findViewById(R.id.rail_help).setOnClickListener(v -> shareLog(requireContext()));
+        view.findViewById(R.id.rail_mods).setOnClickListener(v -> openInstaller("mod"));
+        view.findViewById(R.id.tile_mods).setOnClickListener(v -> openInstaller("mod"));
+        view.findViewById(R.id.tile_modpacks).setOnClickListener(v -> openInstaller("modpack"));
+        view.findViewById(R.id.tile_resourcepacks).setOnClickListener(v -> openInstaller("resourcepack"));
+        view.findViewById(R.id.tile_shaders).setOnClickListener(v -> openInstaller("shader"));
+
+        SwitchCompat pvp = view.findViewById(R.id.ov_pvp_switch);
+        pvp.setChecked(LauncherPreferences.DEFAULT_PREF.getBoolean("ovPvpMode", false));
+        pvp.setOnCheckedChangeListener((b, on) -> setPvpMode(on));
+
         mNewsButton.setOnClickListener(v -> Tools.openURL(requireActivity(), Tools.URL_HOME));
         mDiscordButton.setOnClickListener(v -> Tools.openURL(requireActivity(), getString(R.string.discord_invite)));
         mCustomControlButton.setOnClickListener(v -> startActivity(new Intent(requireContext(), CustomControlsActivity.class)));
@@ -103,6 +123,30 @@ public class MainMenuFragment extends Fragment {
         });
     }
 
+    private TextView mControlsLabel;
+
+    private void openInstaller(String type) {
+        Bundle args = new Bundle();
+        args.putString(SearchModFragment.ARG_TYPE, type);
+        Tools.swapFragment(requireActivity(), SearchModFragment.class, SearchModFragment.TAG, args);
+    }
+
+    /** PvP mode: lowers render resolution a bit and keeps the CPU/GPU from throttling. */
+    private void setPvpMode(boolean on) {
+        android.content.SharedPreferences p = LauncherPreferences.DEFAULT_PREF;
+        android.content.SharedPreferences.Editor e = p.edit().putBoolean("ovPvpMode", on);
+        if (on) {
+            e.putInt("ovPvpPrevRes", p.getInt("resolutionRatio", 100));
+            e.putBoolean("sustainedPerformance", true);
+            e.putInt("resolutionRatio", Math.min(p.getInt("resolutionRatio", 100), 75));
+        } else {
+            e.putInt("resolutionRatio", p.getInt("ovPvpPrevRes", 100));
+            e.putBoolean("sustainedPerformance", false);
+        }
+        e.apply();
+        LauncherPreferences.loadPreferences(requireContext());
+    }
+
     private File getCurrentProfileDirectory() {
         String currentProfile = LauncherPreferences.DEFAULT_PREF.getString(LauncherPreferences.PREF_KEY_CURRENT_PROFILE, null);
         if(!Tools.isValidString(currentProfile)) return new File(Tools.DIR_GAME_NEW);
@@ -116,6 +160,8 @@ public class MainMenuFragment extends Fragment {
     public void onResume() {
         super.onResume();
         mVersionSpinner.reloadProfiles();
+        if (mControlsLabel != null) mControlsLabel.setText(OvControls.getOption() == OvControls.OPTION_CLASSIC
+                ? R.string.ov_option_classic : R.string.ov_option_simple);
     }
 
     private void runInstallerWithConfirmation(boolean isCustomArgs) {

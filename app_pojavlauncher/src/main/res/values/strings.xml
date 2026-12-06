@@ -525,4 +525,11 @@
     <string name="ov_switch_to_simple">Switch to Option 1</string>
     <string name="ov_save_and_close">Save and close</string>
     <string name="ov_discard">Close without saving</string>
+    <string name="ov_selected_instance">SELECTED INSTANCE</string>
+    <string name="ov_pvp_mode">PvP mode (performance boost)</string>
+    <string name="ov_tile_mods">Get mods</string>
+    <string name="ov_tile_modpacks">Modpacks</string>
+    <string name="ov_tile_resourcepacks">Resource packs</string>
+    <string name="ov_tile_shaders">Shaders</string>
+    <string name="ov_install_title">Install %1$s</string>
 </resources>
